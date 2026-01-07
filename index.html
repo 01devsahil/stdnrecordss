@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Assistant | Student Tracker</title>
+    <!-- Google Fonts for modern typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- jsPDF for PDF Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root {
+            --primary: #6200ee;
+            --primary-variant: #3700b3;
+            --secondary: #03dac6;
+            --background: #f5f7fb;
+            --surface: #ffffff;
+            --error: #b00020;
+            --on-primary: #ffffff;
+            --on-surface: #000000;
+            --text-secondary: #757575;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--on-surface);
+            line-height: 1.6;
+            padding-bottom: 80px; /* Space for footer */
+            min-height: 100vh;
+        }
+
+        /* Utilities */
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        .hidden { display: none !important; }
+
+        /* Card Styles */
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 16px;
+            shadow: var(--shadow);
+            border: 1px solid #e0e0e0;
+        }
+
+        /* Typography */
+        h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; color: var(--primary); }
+        h2 { font-size: 20px; margin-bottom: 16px; }
+        p { color: var(--text-secondary); margin-bottom: 16px; }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 24px;
+            border-radius: 25px;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 14px;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:active { background: var(--primary-variant); transform: scale(0.98); }
+        
+        .btn-secondary { background: var(--secondary); color: #000; }
+        
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+
+        .btn-danger { background: #fee; color: var(--error); border: 1px solid #fcc; }
+
+        .btn-small { padding: 6px 12px; font-size: 12px; width: auto; margin-right: 5px; }
+
+        /* Form Elements */
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 500; font-size: 14px; }
+        input[type="text"], input[type="number"], textarea {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #ccc;
+            border-radius: var(--radius);
+            font-size: 16px;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        input:focus, textarea:focus { border-color: var(--primary); }
+
+        /* Student Grid */
+        .student-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .student-card {
+            background: white;
+            padding: 16px;
+            border-radius: var(--radius);
+            border-left: 5px solid var(--primary);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .student-info h3 { font-size: 18px; margin-bottom: 4px; }
+        .student-info span { font-size: 12px; color: var(--text-secondary); }
+
+        /* Checklist */
+        .subject-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+        .subject-item:last-child { border-bottom: none; }
+        .subject-item input {
+            width: 20px;
+            height: 20px;
+            margin-right: 15px;
+            accent-color: var(--primary);
+        }
+
+        /* Navigation Header */
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header-title { font-weight: 700; font-size: 18px; }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background: var(--background);
+        }
+
+        /* Custom Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 24px;
+            border-radius: var(--radius);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        /* Record Table Styles */
+        .records-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        .records-table th, .records-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .status-badge {
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .status-done { background: #e8f5e9; color: #2e7d32; }
+        .status-pending { background: #fff3e0; color: #ef6c00; }
+
+        /* Animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .view { animation: fadeIn 0.3s ease-out; }
+
+    </style>
+</head>
+<body>
+
+    <header id="app-header" class="hidden">
+        <span class="header-title">Teacher Portal</span>
+        <button class="btn btn-small btn-secondary" onclick="logout()" style="margin:0">Logout</button>
+    </header>
+
+    <div class="container">
+
+        <!-- LOGIN VIEW -->
+        <div id="view-login" class="view">
+            <div class="card">
+                <h1>Welcome, Teacher!</h1>
+                <p>Please enter your name to start managing your students.</p>
+                <div class="form-group">
+                    <label>Teacher Full Name</label>
+                    <input type="text" id="input-teacher-name" placeholder="e.g. Mr. Sharma">
+                </div>
+                <button class="btn btn-primary" onclick="handleLogin()">Start Now</button>
+            </div>
+        </div>
+
+        <!-- SUBJECT SETUP VIEW -->
+        <div id="view-subject-setup" class="view hidden">
+            <div class="card">
+                <h1>Subject Setup</h1>
+                <p>How many subjects do you want to track?</p>
+                <div class="form-group">
+                    <input type="number" id="input-subject-count" placeholder="Number of subjects (e.g. 5)" min="1">
+                </div>
+                <button class="btn btn-primary" onclick="generateSubjectInputs()">Next</button>
+            </div>
+            <div id="subject-names-container" class="card hidden">
+                <h2>Enter Subject Names</h2>
+                <div id="dynamic-subject-inputs"></div>
+                <button class="btn btn-primary" onclick="saveSubjects()">Finish Setup</button>
+            </div>
+        </div>
+
+        <!-- DASHBOARD VIEW (STUDENT LIST) -->
+        <div id="view-dashboard" class="view hidden">
+            <div class="card" style="margin-bottom: 10px;">
+                <h2 id="display-teacher-name">Hi, Teacher</h2>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn btn-primary btn-small" onclick="showView('view-add-students')">+ Add Students</button>
+                    <button class="btn btn-outline btn-small" onclick="refreshDashboard()">Records</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <input type="text" id="search-student" placeholder="Search student name..." onkeyup="filterStudents()">
+            </div>
+
+            <div id="student-list" class="student-list">
+                <!-- Students will be injected here -->
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="showView('view-records')">View All Records</button>
+            </div>
+        </div>
+
+        <!-- ADD STUDENTS VIEW -->
+        <div id="view-add-students" class="view hidden">
+            <div class="card">
+                <h1>Add New Students</h1>
+                <p>Enter names on each new line.</p>
+                <div class="form-group">
+                    <textarea id="input-student-bulk" rows="8" placeholder="Ram&#10;Kaushal&#10;Shivam"></textarea>
+                </div>
+                <button class="btn btn-primary" onclick="handleBulkStudentEntry()">Add Students</button>
+                <button class="btn btn-outline" onclick="showView('view-dashboard')">Cancel</button>
+            </div>
+        </div>
+
+        <!-- SUBJECT COMPLETION VIEW (TRACKING) -->
+        <div id="view-track" class="view hidden">
+            <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h2 id="track-student-name" style="margin: 0;">Student Name</h2>
+                    <p style="margin:0">Mark completed subjects</p>
+                </div>
+                <button class="btn btn-primary btn-small" style="width: auto;" onclick="saveTracking()">Done</button>
+            </div>
+            <div id="subject-checklist" class="card" style="padding: 0;">
+                <!-- Checkboxes injected here -->
+            </div>
+        </div>
+
+        <!-- RECORDS & EXPORT VIEW -->
+        <div id="view-records" class="view hidden">
+            <div class="card">
+                <h1>Progress Records</h1>
+                <p id="record-meta">Teacher: -</p>
+                
+                <div style="overflow-x: auto;">
+                    <table class="records-table" id="export-table">
+                        <thead>
+                            <tr id="records-header">
+                                <th>Student</th>
+                                <!-- Subjects added dynamically -->
+                            </tr>
+                        </thead>
+                        <tbody id="records-body">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <button class="btn btn-primary" onclick="exportPDF()">Download PDF</button>
+                    <button class="btn btn-secondary" onclick="exportExcel()">Download Excel (CSV)</button>
+                    <button class="btn btn-outline" onclick="showView('view-dashboard')">Back to Dashboard</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Edit Student Modal -->
+    <div id="modal-edit" class="modal hidden">
+        <div class="modal-content">
+            <h2>Edit Student</h2>
+            <div class="form-group">
+                <input type="text" id="edit-student-name">
+            </div>
+            <button class="btn btn-primary" onclick="saveStudentEdit()">Update</button>
+            <button class="btn btn-outline" onclick="closeModal()">Close</button>
+        </div>
+    </div>
+
+    <footer>
+        Developed By Developer Sahil
+    </footer>
+
+    <script>
+        // --- State Management ---
+        let appData = {
+            teacherName: "",
+            subjects: [],
+            students: [] // Array of { id, name, progress: { subjectName: bool } }
+        };
+
+        let currentStudentId = null;
+
+        // --- Core Logic ---
+
+        window.onload = function() {
+            loadFromStorage();
+            initRouting();
+        };
+
+        function loadFromStorage() {
+            const saved = localStorage.getItem('teacher_data_pro');
+            if (saved) {
+                appData = JSON.parse(saved);
+            }
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('teacher_data_pro', JSON.stringify(appData));
+        }
+
+        function initRouting() {
+            if (!appData.teacherName) {
+                showView('view-login');
+            } else if (appData.subjects.length === 0) {
+                showView('view-subject-setup');
+                document.getElementById('app-header').classList.remove('hidden');
+            } else {
+                showDashboard();
+            }
+        }
+
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+            document.getElementById(viewId).classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        // --- Login Flow ---
+        function handleLogin() {
+            const nameInput = document.getElementById('input-teacher-name').value.trim();
+            if (!nameInput) return alert("Please enter your name.");
+            
+            appData.teacherName = nameInput;
+            saveToStorage();
+            document.getElementById('app-header').classList.remove('hidden');
+            showView('view-subject-setup');
+        }
+
+        function logout() {
+            if (confirm("Logout will clear the session, but student data will remain saved. Continue?")) {
+                appData.teacherName = "";
+                saveToStorage();
+                document.getElementById('app-header').classList.add('hidden');
+                showView('view-login');
+            }
+        }
+
+        // --- Subject Setup ---
+        function generateSubjectInputs() {
+            const count = parseInt(document.getElementById('input-subject-count').value);
+            if (!count || count < 1) return alert("Enter a valid number of subjects.");
+
+            const container = document.getElementById('dynamic-subject-inputs');
+            container.innerHTML = "";
+            for (let i = 0; i < count; i++) {
+                container.innerHTML += `
+                    <div class="form-group">
+                        <input type="text" class="sub-input" placeholder="Subject Name ${i+1}">
+                    </div>
+                `;
+            }
+            document.getElementById('subject-names-container').classList.remove('hidden');
+        }
+
+        function saveSubjects() {
+            const inputs = document.querySelectorAll('.sub-input');
+            const subjects = [];
+            inputs.forEach(input => {
+                if (input.value.trim()) subjects.push(input.value.trim());
+            });
+
+            if (subjects.length === 0) return alert("Enter at least one subject.");
+
+            appData.subjects = subjects;
+            saveToStorage();
+            showDashboard();
+        }
+
+        // --- Dashboard & Students ---
+        function showDashboard() {
+            document.getElementById('display-teacher-name').innerText = `Hi, ${appData.teacherName}`;
+            renderStudentList();
+            showView('view-dashboard');
+        }
+
+        function renderStudentList(filter = "") {
+            const list = document.getElementById('student-list');
+            list.innerHTML = "";
+
+            const filtered = appData.students.filter(s => s.name.toLowerCase().includes(filter.toLowerCase()));
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<p style="text-align:center; padding: 20px;">No students found.</p>`;
+                return;
+            }
+
+            filtered.forEach(student => {
+                const completedCount = Object.values(student.progress).filter(v => v).length;
+                const total = appData.subjects.length;
+
+                const card = document.createElement('div');
+                card.className = "student-card";
+                card.innerHTML = `
+                    <div class="student-info" onclick="openTracking('${student.id}')" style="flex: 1; cursor: pointer;">
+                        <h3>${student.name}</h3>
+                        <span>Progress: ${completedCount}/${total} Subjects Done</span>
+                    </div>
+                    <div style="display:flex;">
+                        <button class="btn-small btn-outline" onclick="openEditModal('${student.id}')">Edit</button>
+                        <button class="btn-small btn-danger" onclick="deleteStudent('${student.id}')">X</button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function filterStudents() {
+            const term = document.getElementById('search-student').value;
+            renderStudentList(term);
+        }
+
+        // --- Student Entry ---
+        function handleBulkStudentEntry() {
+            const raw = document.getElementById('input-student-bulk').value;
+            const names = raw.split('\n').map(n => n.trim()).filter(n => n !== "");
+
+            if (names.length === 0) return alert("Enter student names.");
+
+            names.forEach(name => {
+                const id = Date.now() + Math.random().toString(36).substr(2, 5);
+                const progress = {};
+                appData.subjects.forEach(sub => progress[sub] = false);
+
+                appData.students.push({ id, name, progress });
+            });
+
+            saveToStorage();
+            document.getElementById('input-student-bulk').value = "";
+            showDashboard();
+        }
+
+        // --- Edit / Delete ---
+        function openEditModal(id) {
+            currentStudentId = id;
+            const student = appData.students.find(s => s.id === id);
+            document.getElementById('edit-student-name').value = student.name;
+            document.getElementById('modal-edit').classList.remove('hidden');
+        }
+
+        function saveStudentEdit() {
+            const newName = document.getElementById('edit-student-name').value.trim();
+            if (!newName) return;
+
+            const student = appData.students.find(s => s.id === currentStudentId);
+            student.name = newName;
+            saveToStorage();
+            closeModal();
+            renderStudentList();
+        }
+
+        function deleteStudent(id) {
+            if (confirm("Are you sure you want to delete this student and their progress?")) {
+                appData.students = appData.students.filter(s => s.id !== id);
+                saveToStorage();
+                renderStudentList();
+            }
+        }
+
+        function closeModal() {
+            document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'));
+        }
+
+        // --- Tracking Flow ---
+        function openTracking(id) {
+            currentStudentId = id;
+            const student = appData.students.find(s => s.id === id);
+            document.getElementById('track-student-name').innerText = student.name;
+            
+            const container = document.getElementById('subject-checklist');
+            container.innerHTML = "";
+
+            appData.subjects.forEach(sub => {
+                const isChecked = student.progress[sub] ? "checked" : "";
+                const item = document.createElement('div');
+                item.className = "subject-item";
+                item.onclick = (e) => {
+                    const cb = item.querySelector('input');
+                    if (e.target !== cb) cb.checked = !cb.checked;
+                };
+                item.innerHTML = `
+                    <input type="checkbox" id="check-${sub}" ${isChecked}>
+                    <label style="margin:0; cursor:pointer;">${sub}</label>
+                `;
+                container.appendChild(item);
+            });
+
+            showView('view-track');
+        }
+
+        function saveTracking() {
+            const student = appData.students.find(s => s.id === currentStudentId);
+            appData.subjects.forEach(sub => {
+                const cb = document.getElementById(`check-${sub}`);
+                student.progress[sub] = cb.checked;
+            });
+            saveToStorage();
+            showDashboard();
+        }
+
+        // --- Records & Export ---
+        function refreshDashboard() {
+            const recordMeta = document.getElementById('record-meta');
+            recordMeta.innerText = `Teacher: ${appData.teacherName} | Total Students: ${appData.students.length}`;
+
+            // Header
+            const headerRow = document.getElementById('records-header');
+            headerRow.innerHTML = "<th>Student</th>";
+            appData.subjects.forEach(sub => {
+                headerRow.innerHTML += `<th>${sub}</th>`;
+            });
+
+            // Body
+            const body = document.getElementById('records-body');
+            body.innerHTML = "";
+            appData.students.forEach(student => {
+                let row = `<tr><td><strong>${student.name}</strong></td>`;
+                appData.subjects.forEach(sub => {
+                    const done = student.progress[sub];
+                    row += `<td><span class="status-badge ${done ? 'status-done' : 'status-pending'}">${done ? 'DONE' : '...'}</span></td>`;
+                });
+                row += `</tr>`;
+                body.innerHTML += row;
+            });
+
+            showView('view-records');
+        }
+
+        function exportExcel() {
+            let csv = "Student Name," + appData.subjects.join(",") + "\n";
+            appData.students.forEach(s => {
+                let row = [s.name];
+                appData.subjects.forEach(sub => {
+                    row.push(s.progress[sub] ? "COMPLETED" : "INCOMPLETE");
+                });
+                csv += row.join(",") + "\n";
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('hidden', '');
+            a.setAttribute('href', url);
+            a.setAttribute('download', `Student_Records_${appData.teacherName}.csv`);
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.setFontSize(18);
+            doc.text("Student Progress Report", 14, 20);
+            doc.setFontSize(11);
+            doc.text(`Teacher: ${appData.teacherName}`, 14, 30);
+            doc.text(`Date: ${new Date().toLocaleDateString()}`, 14, 35);
+
+            const tableData = appData.students.map(s => {
+                const row = [s.name];
+                appData.subjects.forEach(sub => {
+                    row.push(s.progress[sub] ? "YES" : "-");
+                });
+                return row;
+            });
+
+            const headers = [["Student Name", ...appData.subjects]];
+
+            doc.autoTable({
+                head: headers,
+                body: tableData,
+                startY: 45,
+                theme: 'grid',
+                headStyles: { fillColor: [98, 0, 238] }
+            });
+
+            doc.save(`Records_${appData.teacherName}.pdf`);
+        }
+
+    </script>
+</body>
+</html>
